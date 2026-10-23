@@ -14,6 +14,9 @@ class FW_Extension_Mailer extends FW_Extension
 	 */
 	protected function _init()
 	{
+		// AI Assistant ability (only registered while that extension is active).
+		require_once dirname(__FILE__) . '/includes/ai-abilities.php';
+
 		if (is_admin()) {
 			add_action(
 				'fw_extension_settings_form_render:'. $this->get_name(),
@@ -40,7 +43,7 @@ class FW_Extension_Mailer extends FW_Extension
 	 * @param string $to
 	 * @param string $subject
 	 * @param string $message
-	 * @param array $data 'reply_to', 'cc', 'bcc'
+	 * @param array $data 'reply_to', 'cc', 'bcc', 'from_name'
 	 * @param array $settings Use this settings instead of db settings | Since 1.2.7
 	 * @return array {status: 0, message: '...'}
 	 */
@@ -79,6 +82,10 @@ class FW_Extension_Mailer extends FW_Extension
 		$email->set_subject($subject);
 		$email->set_body($message);
 
+		// A sender name for this one email (e.g. a form's "From name"); the address stays the site's.
+		if (!empty($data['from_name'])) {
+			$email->set_from_name((string) $data['from_name']);
+		}
 		if (!empty($data['reply_to']) && method_exists($email, 'set_reply_to')) {
 			$email->set_reply_to($data['reply_to']);
 		}

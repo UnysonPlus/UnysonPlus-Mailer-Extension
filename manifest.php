@@ -9,7 +9,7 @@ $manifest['description'] = __(
         'fw'
 );
 
-$manifest['version']     = '1.2.23';
+$manifest['version']     = '1.2.25';
 $manifest['display']     = false;
 $manifest['standalone']  = false;
 
@@ -31,6 +31,10 @@ $manifest['requires_wp']  = '5.8';
 /**
  * Changelog
  * -----------------------------------------------------------------------------
+ * 1.2.24 - AI Assistant ability mailer-sender: reads and sets the From name and
+ *          address for every site email. The send method and SMTP credentials stay
+ *          out of reach on purpose, so no password passes through an AI conversation.
+ *
  * 1.2.16 - Security: added CSRF nonce protection to the
  *          fw_ext_mailer_test_connection AJAX endpoint. JS now posts a nonce
  *          generated via wp_create_nonce; PHP handler verifies it via
