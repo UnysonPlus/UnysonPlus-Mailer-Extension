@@ -23,6 +23,78 @@ class FW_Extension_Mailer extends FW_Extension
 				array($this, '_action_extension_settings_form_render')
 			);
 		}
+
+		// The settings also govern wp_mail(), so WordPress's own email (and every extension that
+		// calls wp_mail, such as the CRM) goes out the same way. Early priority: a dedicated SMTP
+		// plugin or a more specific sender (a CRM sender profile) still wins.
+		add_action('phpmailer_init', array($this, '_action_phpmailer_init'), 5);
+		add_filter('wp_mail_from', array($this, '_filter_wp_mail_from'), 5);
+		add_filter('wp_mail_from_name', array($this, '_filter_wp_mail_from_name'), 5);
+	}
+
+	/**
+	 * Whether the saved settings should apply to wp_mail().
+	 *
+	 * @return bool
+	 */
+	private function handles_wp_mail()
+	{
+		/** Filters whether the Mailer settings apply to every wp_mail() email (default true). */
+		return (bool) apply_filters('fw_ext_mailer_handle_wp_mail', true);
+	}
+
+	/**
+	 * @internal Send wp_mail() through the SMTP server when SMTP is the chosen, working method.
+	 * @param object $phpmailer
+	 */
+	public function _action_phpmailer_init($phpmailer)
+	{
+		if (!$this->handles_wp_mail() || 'smtp' !== (string) $this->get_db_settings_option('method')) {
+			return;
+		}
+		$smtp = $this->get_send_method('smtp');
+		if (!$smtp) {
+			return;
+		}
+		$conf = $smtp->prepare_settings_options_values($this->get_db_settings_option('smtp'));
+		if (is_wp_error($conf)) {
+			return;
+		}
+		$phpmailer->isSMTP();
+		$phpmailer->Host       = $conf['host'];
+		$phpmailer->Port       = $conf['port'];
+		$phpmailer->SMTPSecure = $conf['secure'];
+		$phpmailer->SMTPAuth   = true;
+		$phpmailer->Username   = $conf['username'];
+		$phpmailer->Password   = $conf['password'];
+	}
+
+	/**
+	 * @internal The Mailer's From address replaces WordPress's default (wordpress@yourdomain) only.
+	 * @param string $from
+	 * @return string
+	 */
+	public function _filter_wp_mail_from($from)
+	{
+		$address = trim((string) $this->get_db_settings_option('general/from_address'));
+		if ($this->handles_wp_mail() && is_email($address) && 0 === stripos((string) $from, 'wordpress@')) {
+			return $address;
+		}
+		return $from;
+	}
+
+	/**
+	 * @internal The Mailer's From name replaces WordPress's default ("WordPress") only.
+	 * @param string $name
+	 * @return string
+	 */
+	public function _filter_wp_mail_from_name($name)
+	{
+		$custom = trim((string) $this->get_db_settings_option('general/from_name'));
+		if ($this->handles_wp_mail() && '' !== $custom && 'WordPress' === (string) $name) {
+			return $custom;
+		}
+		return $name;
 	}
 
 	/**
@@ -30,12 +102,11 @@ class FW_Extension_Mailer extends FW_Extension
 	 */
 	public function _action_extension_settings_form_render()
 	{
-		wp_enqueue_script(
-			'fw_option_email_settings',
-			fw_min_uri($this->get_uri('/static/js/scripts.js')),
-			array('jquery'),
-			false,
-			true
+		// Show only the chosen send method's fields, as the form's Mailer tab does.
+		wp_enqueue_script('jquery');
+		wp_add_inline_script(
+			'jquery',
+			'jQuery(function($){var $s=$("select[data-select-method]");$s.on("change",function(){$(".fw-backend-options-group[data-method]").hide().filter("[data-method=\\""+this.value+"\\"]").show();}).trigger("change");});'
 		);
 	}
 

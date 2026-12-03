@@ -36,6 +36,19 @@ class FW_Option_Type_Mailer extends FW_Option_Type {
 		);
 	}
 
+	/**
+	 * The fields for the Mailer's own settings screen: the same as in a form, without the
+	 * test box (its script needs the option wrapper). Saved flat, so the values land where
+	 * the forms keep them.
+	 *
+	 * @return array
+	 */
+	public function get_settings_page_options() {
+		$options = $this->get_inner_options();
+		unset( $options['test-connection'] );
+		return $options;
+	}
+
 	private function get_inner_options() {
 		$methods_choices = array();
 		$methods_options = array();

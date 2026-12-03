@@ -9,7 +9,7 @@ $manifest['description'] = __(
         'fw'
 );
 
-$manifest['version']     = '1.2.25';
+$manifest['version']     = '1.2.26';
 $manifest['display']     = false;
 $manifest['standalone']  = false;
 
@@ -31,7 +31,15 @@ $manifest['requires_wp']  = '5.8';
 /**
  * Changelog
  * -----------------------------------------------------------------------------
- * 1.2.24 - AI Assistant ability mailer-sender: reads and sets the From name and
+ * 1.2.26 - The Mailer settings now govern wp_mail() as well. With SMTP chosen, every
+ *          email sent through wp_mail() (WordPress's own, and the CRM's one-to-one
+ *          email, campaigns and confirmations) goes through that SMTP server, and the
+ *          From address and name replace WordPress's defaults (wordpress@ and
+ *          "WordPress") only. Hooked early (priority 5), so a dedicated SMTP plugin or a
+ *          CRM sender profile still wins. Filter fw_ext_mailer_handle_wp_mail (return
+ *          false) keeps the settings to the Mailer's own send() as before.
+ *
+ * 1.2.24 -AI Assistant ability mailer-sender: reads and sets the From name and
  *          address for every site email. The send method and SMTP credentials stay
  *          out of reach on purpose, so no password passes through an AI conversation.
  *
